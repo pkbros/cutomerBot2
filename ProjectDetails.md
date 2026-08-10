@@ -15,6 +15,7 @@ Live Deployment: https://cutomerbot2-1.onrender.com/
 - **All fallbacks handled gracefully.** Invalid orders re-prompt, a human handoff is offered after two failures (never forced), and if the AI goes down the buttons still work.
 - **Compound requests answered as separate bubbles.** "Order 222 and returns and shipping" gets one bubble per answer, in order.
 - **Shipping Info is now a button.** Every flow works with clicks alone: Track Order, Returns, Product Advice, Shipping Info, Talk to Human.
+- **Live agent handoff.** "Talk to Human" notifies the Support Console, which pops a notification card on top; the agent accepts and the chat becomes shared live between the two — both sides see every message and reply in the same thread.
 
 ## Test runs
 
@@ -49,13 +50,36 @@ Bot:    I'm not sure I understood that. Would you like to talk to a human instea
         Track Order | Returns | Product Advice | Shipping Info | Talk to Human
 
 User:   talk to a human
-Bot:    You're now connected to a Live Agent (simulated). A specialist will pick this
-        up shortly. Anything else in the meantime?
+Bot:    A support agent has been notified and will join this chat shortly.
+        You can keep typing meanwhile.
 ```
 
 Shows: garbage never becomes an order prompt, and after two misses the bot offers a human — never forces it.
 
-### 3. Product advice with slot validation
+### 3. Live handoff — Support Console
+
+```
+(Customer tab)
+User:   i need a human, my order is stuck
+Bot:    A support agent has been notified and will join this chat shortly.
+
+(Support Console tab, at /#support)
+Agent:  [notification card pops to the top] NEW handoff request → Accept
+Agent:  Hi, this is Sam from support. I can see order 222 is processing
+        and ships in 24 hours — can you confirm your order number?
+
+(Customer tab — updates live)
+Agent:  Hi, this is Sam from support. I can see order 222 is processing
+        and ships in 24 hours — can you confirm your order number?
+
+User:   order 333
+(Agent tab — sees it live)
+Agent:  Got it — order 333 was delivered. Anything else I can help with?
+```
+
+Shows: a new handoff raises a notification card on top of the console, and after that the chat is shared live between customer and agent in one thread (the bot steps aside).
+
+### 4. Product advice with slot validation
 
 ```
 User:   i need ideas on what to buy
@@ -72,7 +96,7 @@ Bot:    Based on that, I'd recommend checking out: Tents, Sleeping bags, Camp st
 
 Shows: slot filling with free-text answers, invalid input re-prompts with the option buttons, and a final recommendation.
 
-### 4. AI down — still works
+### 5. AI down — still works
 
 ```
 (no AI key / Groq unreachable)

@@ -1,10 +1,15 @@
-// MessageBubble: renders a single bot or user chat bubble with the two-tone scheme.
+// MessageBubble: renders a single user, bot, or agent chat bubble with the two-tone scheme.
 
 export default function MessageBubble({ message }) {
-  const isBot = message.role === 'bot'
+  const role = message.role
+  const side = role === 'user' ? 'user' : role === 'agent' ? 'agent' : 'bot'
   return (
-    <div className={`message-row ${isBot ? 'bot' : 'user'}`}>
-      <div className={`bubble ${isBot ? 'bubble-bot' : 'bubble-user'}`}>
+    <div className={`message-row ${side}`}>
+      <div
+        className={`bubble ${
+          side === 'user' ? 'bubble-user' : side === 'agent' ? 'bubble-agent' : 'bubble-bot'
+        }`}
+      >
         <p>{message.text}</p>
       </div>
     </div>
