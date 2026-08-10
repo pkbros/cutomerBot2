@@ -39,6 +39,7 @@ def _reset(state):
     state["intent_queue"] = []
     state["retries"] = {"order_number": 0, "activity": 0, "season": 0}
     state["unrecognized"] = 0
+    state["handoff"] = None
 
 
 def welcome(state):
@@ -205,12 +206,13 @@ def recommendations_advance(state, activity=None, season=None):
 
 
 def handoff(state):
-    # One-shot: simulated live-agent handoff with a way back to the menu.
+    # Real handoff request: flag the session for the support console and notify the customer.
+    state["handoff"] = "pending"
     state["pending_slot"] = None
     state["unrecognized"] = 0
     return (
-        "You're now connected to a Live Agent (simulated). "
-        "A specialist will pick this up shortly. Anything else in the meantime?",
+        "A support agent has been notified and will join this chat shortly. You can keep "
+        "typing meanwhile.",
         BACK_BUTTON,
     )
 

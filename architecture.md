@@ -59,6 +59,9 @@ The state is a single Python dict persisted per session. It is the **central for
 |-------|---------|
 | `session_id` | Key into the session store |
 | `messages` | Chat history (sent to Groq as context) |
+| `log` | Full chat transcript (`{seq, role, content}`; roles `user` / `bot` / `agent`) — the source of truth for both chat UIs |
+| `seq` | Monotonic message counter; polling clients resume from `seq > last_seq` |
+| `handoff` | Live-agent status: `None` / `pending` / `accepted` |
 | `form` | Collected data: `order_number`, `activity`, `season` |
 | `pending_slot` | Slot currently being filled (`order` / `activity` / `season`) or `None` |
 | `intent_queue` | Ordered flow actions awaiting execution from a compound message |
@@ -72,6 +75,9 @@ erDiagram
     STATE {
         string session_id PK
         list  messages
+        list  log
+        int   seq
+        string handoff
         dict  form
         string pending_slot
         list  intent_queue
@@ -253,17 +259,26 @@ There is no silent escalation anywhere. On repeated failures the bot escalates t
 - **Invalid slot answers (2×)** — the reply appends `[Talk to human, Back to menu]` buttons.
 - **Unrecognized messages (2×)** — the reply text offers a human handoff; the button row stays the clean 4-button menu (the menu already includes Talk to Human — no duplicate buttons).
 
+When the user accepts (button or `talk to a human`), the session enters **`handoff: pending`**. The **Support Console** (`/#support`) polls `GET /handoffs` and pops a notification card on top. The agent **accepts** (`POST /handoffs/{id}/accept` → `handoff: accepted`), then both sides poll `GET /sessions/{id}/messages` and reply via `POST /sessions/{id}/message` — the chat is shared live in one thread, and the bot steps aside (the customer's `/chat` calls are just logged, not answered by the pipeline).
+
 ```mermaid
 sequenceDiagram
     autonumber
-    participant U as User
+    participant U as Customer
+    participant C as Console /#support
     participant B as FastAPI
     U->>B: 999 (invalid order number)
     B-->>U: I couldn't find an order with number '999'. Please double-check and enter a valid order number, or go back to menu to restart + Back to menu
     U->>B: 888 (second failure)
     B-->>U: I still couldn't find an order matching '888'. Would you like to talk to a human, or keep trying with a valid order number? + Talk to human, Back to menu
     U->>B: Talk to human
-    B-->>U: You're now connected to a Live Agent (simulated). A specialist will pick this up shortly. Anything else in the meantime? + Back to menu
+    B-->>U: A support agent has been notified and will join this chat shortly.
+    B-->>C: GET /handoffs -> NEW card on top
+    C->>B: POST /handoffs/{id}/accept
+    C->>B: POST /sessions/{id}/message (agent)
+    B-->>U: live poll -> agent message appears
+    U->>B: POST /sessions/{id}/message (user)
+    B-->>C: live poll -> user message appears
 ```
 
 ---

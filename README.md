@@ -15,8 +15,9 @@ Five fully working flows, always-available buttons (including Shipping Info), an
 2. **Shipping Info** — "provide shipping information" / "how long does shipping take" answers directly with standard + expedited details (no order lookup).
 3. **Returns** — the exact return policy text plus the returns link.
 4. **Product Advice** — validates activity and season answers (free text or buttons), re-prompts on invalid input, then suggests products from the mock catalog.
-5. **Talk to Human** — simulated live-agent handoff. Offered (never forced) after repeated failures, reachable any time from the header button.
-6. **Fallback** — garbage like "where is my abc" gets a fallback reply with the main menu, not an order prompt.
+5. **Talk to Human** — requests a live agent. Offered (never forced) after repeated failures, reachable any time from the header button.
+6. **Live Support Console** — open `/#support` in another tab: a notification card pops to the top when a new handoff arrives. Accept it and the chat is **shared live** — customer and agent both see every message and reply directly in the same thread.
+7. **Fallback** — garbage like "where is my abc" gets a fallback reply with the main menu, not an order prompt.
 
 Free text and buttons mix freely: everything a button does updates the same central state, so the AI always understands where the conversation stands. Compound requests ("order is 111, tell status, and the return policy") are answered one intent at a time, each as its **own bubble**; if one intent fails, the rest of the request is dropped until the current issue is resolved.
 
@@ -76,7 +77,7 @@ On the welcome screen, click the quick-reply buttons or type freely:
 2. **Shipping Info** → click the **Shipping Info** button (or type `"provide shipping information"` / `"how long does shipping take"`) → standard/expedited details directly.
 3. **Returns** → type `"what is the return policy"` → policy text + returns link, then **Back to menu**.
 4. **Product Advice** → pick Hiking / Camping / Cold weather, then a season. Type gibberish instead → re-prompt with the options; valid answers only after that.
-5. **Talk to Human** (header button or quick reply) → simulated live agent message.
+5. **Talk to Human / Live Console** → click the header button (or type `"talk to a human"`) → the bot says an agent has been notified. Open another tab at `/#support` → a notification card appears on top → **Accept** → type a reply as the agent → the customer tab shows it live. Both sides keep chatting in the same shared thread.
 6. **Fallback** → type `"where is my abc"` → fallback reply + menu, never an order prompt.
 7. **Compound** → `"order is 111, tell status. and the return policy"` → two bubbles in order. Try `"about order 222 and shipping details"` → status + shipping in two bubbles.
 8. **Queue-stop** → `"track order 412 and returns"` → only the invalid-order re-prompt; the returns answer is intentionally withheld until the order issue is resolved.
@@ -99,13 +100,13 @@ These edge cases are deliberately designed to fail gracefully — they are good 
 
 ## Manual handoff test script
 
-The handoff is **offered, never forced** — it appears only after 2 failures or on explicit request. Test all five entry points:
+The handoff is **offered, never forced** — it appears only after 2 failures or on explicit request. For each entry point, once the bot says *"A support agent has been notified"*, open `/#support` in another tab, **Accept** the notification card, and reply as the agent — the customer tab updates live.
 
-1. **Order slot** → click **Track Order** → type `999` → re-prompt → type `888` → handoff offer `[Talk to human, Back to menu]` → click **Talk to human** → live-agent message → **Back to menu**.
+1. **Order slot** → click **Track Order** → type `999` → re-prompt → type `888` → handoff offer `[Talk to human, Back to menu]` → accept it → live agent takes over the chat.
 2. **Compound** → type `"track order 999 and returns"` → re-prompt (returns withheld) → type `"777"` → handoff offer → accept it.
-3. **Fallback path** → type `"xyz"` → menu reply → type `"asdf"` → reply text now offers a human handoff → click **Talk to Human** (already in the menu) → connected.
+3. **Fallback path** → type `"xyz"` → menu reply → type `"asdf"` → reply text now offers a human handoff → click **Talk to Human** (already in the menu).
 4. **Product advice slot** → click **Product Advice** → type `"banana"` → re-prompt → type `"potato"` → handoff offer with activity buttons → accept it.
-5. **Direct request** → type `"talk to a human"` → connected immediately, no failures needed.
+5. **Direct request** → type `"talk to a human"` → notified immediately, no failures needed.
 
 ## Deployment checklist
 

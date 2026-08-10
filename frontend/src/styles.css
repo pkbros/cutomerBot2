@@ -157,6 +157,10 @@ body {
   justify-content: flex-end;
 }
 
+.message-row.agent {
+  justify-content: flex-start;
+}
+
 .bubble {
   max-width: 85%;
   padding: 14px 18px;
@@ -182,6 +186,13 @@ body {
   background: var(--surface-container-high);
   color: var(--on-surface);
   border-top-right-radius: 4px;
+}
+
+.bubble-agent {
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  border: 1px solid var(--secondary-container);
+  border-top-left-radius: 4px;
 }
 
 .typing {
@@ -329,4 +340,93 @@ body {
   .app-header {
     padding: 12px 16px;
   }
+}
+
+/* --- Support console --- */
+
+.footer-link {
+  max-width: 768px;
+  margin: 8px auto 0;
+  text-align: right;
+}
+
+.footer-link a {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  text-decoration: none;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.footer-link a:hover {
+  color: var(--primary);
+}
+
+.badge {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--on-secondary-container);
+  background: var(--secondary-container);
+  border-radius: 9999px;
+  padding: 3px 10px;
+}
+
+.console-list {
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.handoff-card {
+  background: #ffffff;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 16px 20px;
+}
+
+.handoff-card.card-new {
+  border-color: var(--secondary-container);
+  box-shadow: var(--shadow-lg);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-status {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--secondary-container);
+}
+
+.card-meta {
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.card-preview {
+  margin: 10px 0 14px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--on-surface);
+}
+
+.card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.card-actions .quick-reply {
+  margin: 0;
 }

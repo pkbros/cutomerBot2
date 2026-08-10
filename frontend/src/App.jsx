@@ -2,21 +2,26 @@ import { useEffect, useRef, useState } from 'react'
 import MessageBubble from './components/MessageBubble.jsx'
 import QuickReplies from './components/QuickReplies.jsx'
 import OrderForm from './components/OrderForm.jsx'
-import { newSession, sendMessage } from './api.js'
+import SupportConsole from './SupportConsole.jsx'
+import { newSession, sendMessage, getMessages, appendMessage } from './api.js'
 
 const MAIN_MENU = ['Track Order', 'Returns', 'Product Advice', 'Shipping Info', 'Talk to Human']
 const WELCOME = 'Welcome to basecamp. How can I help you gear up today?'
 
 // App: chat window shell — header, message log, quick replies, order form, and input box.
+// Visiting /#support renders the live support console instead of the customer chat.
 export default function App() {
+  const [isSupport] = useState(() => window.location.hash.startsWith('#support'))
   const [sessionId, setSessionId] = useState(null)
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [wakingUp, setWakingUp] = useState(true)
   const [aiAvailable, setAiAvailable] = useState(true)
+  const [handoff, setHandoff] = useState(null)
   const chatRef = useRef(null)
   const sessionIdRef = useRef(null)
+  const lastSeqRef = useRef(0)
 
   // On load: create a session and show the welcome message with the 4 quick replies.
   useEffect(() => {
@@ -57,6 +62,34 @@ export default function App() {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight
   }, [messages, loading])
 
+  // Once a handoff starts, poll the session log so the agent's replies appear live. Messages
+  // already shown (seq <= lastSeq) are skipped; agent messages mark the handoff as accepted.
+  useEffect(() => {
+    if (!handoff || isSupport) return
+    const id = setInterval(async () => {
+      try {
+        const data = await getMessages(sessionIdRef.current)
+        const msgs = data.messages || []
+        let last = lastSeqRef.current || 0
+        const add = []
+        for (const m of msgs) {
+          if (m.seq <= last) continue
+          last = m.seq
+          lastSeqRef.current = last
+          if (m.role === 'user') continue
+          if (m.role === 'agent') setHandoff('accepted')
+          add.push({
+            id: m.seq + 100000,
+            role: m.role === 'agent' ? 'agent' : 'bot',
+            text: m.content,
+          })
+        }
+        if (add.length) setMessages((prev) => [...prev, ...add])
+      } catch {}
+    }, 1500)
+    return () => clearInterval(id)
+  }, [handoff, isSupport])
+
   async function handleSend(text) {
     const trimmed = (text || '').trim()
     if (!trimmed || loading) return
@@ -65,8 +98,15 @@ export default function App() {
     setLoading(true)
     try {
       await ensureSession()
+      if (handoff === 'accepted') {
+        // With a live agent: the message goes to the agent, no bot reply.
+        await appendMessage(sessionIdRef.current, 'user', trimmed)
+        return
+      }
       const res = await sendMessage(sessionIdRef.current, trimmed)
       setAiAvailable(!!res.ai_available)
+      if (res.handoff) setHandoff(res.handoff)
+      if (res.last_seq != null) lastSeqRef.current = Math.max(lastSeqRef.current || 0, res.last_seq)
       const replies = res.replies || [{ reply: res.reply, quick_replies: res.quick_replies || [] }]
       setMessages((prev) => [
         ...prev,
@@ -97,6 +137,10 @@ export default function App() {
   function onSubmit(e) {
     e.preventDefault()
     handleSend(input)
+  }
+
+  if (isSupport) {
+    return <SupportConsole />
   }
 
   return (
@@ -162,6 +206,11 @@ export default function App() {
             Send
           </button>
         </form>
+        <div className="footer-link">
+          <a href="#support" target="_blank" rel="noopener noreferrer">
+            Support console
+          </a>
+        </div>
       </footer>
     </div>
   )
